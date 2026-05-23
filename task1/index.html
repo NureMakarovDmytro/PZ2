@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогноз погоди</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 50px auto;
+            background: #f0f4f8;
+        }
+        h1 { text-align: center; color: #333; }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        button:hover { background: #357abd; }
+        .weather-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .city-name { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .weather-icon { font-size: 80px; margin: 10px 0; }
+        .temperature { font-size: 52px; font-weight: bold; color: #4a90e2; }
+        .description { font-size: 18px; color: #666; margin-top: 8px; }
+        .error { color: red; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>Прогноз погоди</h1>
+    <div class="search-box">
+        <input type="text" id="cityInput" placeholder="Введіть місто..." value="Kyiv">
+        <button onclick="getWeather()">Пошук</button>
+    </div>
+    <p class="error" id="error"></p>
+    <div class="weather-card" id="weatherCard">
+        <div class="city-name" id="cityName"></div>
+        <div class="weather-icon" id="weatherIcon"></div>
+        <div class="temperature" id="temperature"></div>
+        <div class="description" id="description"></div>
+    </div>
+
+    <script>
+        const weatherInfo = {
+            0: { desc: 'Ясне небо', icon: '☀️' },
+            1: { desc: 'Переважно ясно', icon: '🌤️' },
+            2: { desc: 'Мінлива хмарність', icon: '⛅' },
+            3: { desc: 'Похмуро', icon: '☁️' },
+            45: { desc: 'Туман', icon: '🌫️' },
+            48: { desc: 'Паморозь', icon: '🌫️' },
+            51: { desc: 'Мряка', icon: '🌦️' },
+            53: { desc: 'Мряка', icon: '🌦️' },
+            55: { desc: 'Сильна мряка', icon: '🌦️' },
+            61: { desc: 'Легкий дощ', icon: '🌧️' },
+            63: { desc: 'Дощ', icon: '🌧️' },
+            65: { desc: 'Сильний дощ', icon: '🌧️' },
+            71: { desc: 'Легкий сніг', icon: '🌨️' },
+            73: { desc: 'Сніг', icon: '❄️' },
+            75: { desc: 'Сильний сніг', icon: '❄️' },
+            77: { desc: 'Снігова крупа', icon: '🌨️' },
+            80: { desc: 'Зливи', icon: '⛈️' },
+            81: { desc: 'Зливи', icon: '⛈️' },
+            82: { desc: 'Сильні зливи', icon: '⛈️' },
+            85: { desc: 'Снігові шквали', icon: '❄️' },
+            86: { desc: 'Снігові шквали', icon: '❄️' },
+            95: { desc: 'Гроза', icon: '⛈️' },
+            96: { desc: 'Гроза з градом', icon: '⛈️' },
+            99: { desc: 'Гроза з сильним градом', icon: '⛈️' },
+        };
+
+        async function getWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            document.getElementById('error').textContent = '';
+            document.getElementById('weatherCard').style.display = 'none';
+
+            if (!city) return;
+
+            try {
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=uk`);
+                const geoData = await geoRes.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    document.getElementById('error').textContent = 'Місто не знайдено';
+                    return;
+                }
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code`);
+                const weatherData = await weatherRes.json();
+
+                const temp = weatherData.current.temperature_2m;
+                const code = weatherData.current.weather_code;
+                const info = weatherInfo[code] || { desc: 'Невідомо', icon: '❓' };
+
+                document.getElementById('cityName').textContent = `${name}, ${country}`;
+                document.getElementById('weatherIcon').textContent = info.icon;
+                document.getElementById('temperature').textContent = `${Math.round(temp)}°C`;
+                document.getElementById('description').textContent = info.desc;
+                document.getElementById('weatherCard').style.display = 'block';
+            } catch (err) {
+                document.getElementById('error').textContent = 'Помилка завантаження даних';
+            }
+        }
+
+        getWeather();
+    </script>
+</body>
+</html>

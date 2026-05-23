@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор JSON</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 40px auto;
+            background: #f5f5f5;
+            padding: 0 20px;
+        }
+        h1 { color: #333; }
+        .field-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        input, select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .key-input { flex: 2; }
+        .value-input { flex: 3; }
+        .type-select { flex: 1.5; }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-add { background: #4CAF50; color: white; margin-bottom: 15px; }
+        .btn-remove { background: #e74c3c; color: white; }
+        .btn-generate { background: #3498db; color: white; margin-right: 10px; }
+        .btn-download { background: #2c3e50; color: white; display: none; }
+        .actions { margin: 15px 0; }
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 14px;
+            min-height: 100px;
+        }
+        .placeholder { background: white; border: 2px dashed #ccc; border-radius: 6px; padding: 30px; text-align: center; color: #aaa; }
+    </style>
+</head>
+<body>
+    <h1>Генератор JSON</h1>
+    <p>Додайте поля та згенеруйте JSON-файл</p>
+
+    <div id="fields"></div>
+    <button class="btn btn-add" onclick="addField()">+ Додати поле</button>
+
+    <div class="actions">
+        <button class="btn btn-generate" onclick="generateJSON()">Згенерувати JSON</button>
+        <button class="btn btn-download" id="downloadBtn" onclick="downloadJSON()">Завантажити файл</button>
+    </div>
+
+    <h2>Результат:</h2>
+    <div id="outputContainer">
+        <div class="placeholder">Тут з'явиться ваш JSON</div>
+    </div>
+
+    <script>
+        let jsonResult = '';
+
+        function addField() {
+            const container = document.getElementById('fields');
+            const id = Date.now();
+            const row = document.createElement('div');
+            row.className = 'field-row';
+            row.id = `row-${id}`;
+            row.innerHTML = `
+                <input class="key-input" type="text" placeholder="Ключ" />
+                <input class="value-input" type="text" placeholder="Значення" />
+                <select class="type-select">
+                    <option value="string">Рядок</option>
+                    <option value="number">Число</option>
+                    <option value="boolean">Булеве</option>
+                    <option value="null">Null</option>
+                </select>
+                <button class="btn btn-remove" onclick="removeField('row-${id}')">Видалити</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeField(id) {
+            document.getElementById(id).remove();
+        }
+
+        function generateJSON() {
+            const rows = document.querySelectorAll('.field-row');
+            const obj = {};
+
+            rows.forEach(row => {
+                const key = row.querySelector('.key-input').value.trim();
+                const rawValue = row.querySelector('.value-input').value.trim();
+                const type = row.querySelector('.type-select').value;
+
+                if (!key) return;
+
+                if (type === 'number') {
+                    obj[key] = Number(rawValue);
+                } else if (type === 'boolean') {
+                    obj[key] = rawValue.toLowerCase() === 'true';
+                } else if (type === 'null') {
+                    obj[key] = null;
+                } else {
+                    obj[key] = rawValue;
+                }
+            });
+
+            if (Object.keys(obj).length === 0) {
+                document.getElementById('outputContainer').innerHTML = '<div class="placeholder">Додайте хоча б одне поле</div>';
+                document.getElementById('downloadBtn').style.display = 'none';
+                return;
+            }
+
+            jsonResult = JSON.stringify(obj, null, 2);
+            document.getElementById('outputContainer').innerHTML = `<pre>${jsonResult}</pre>`;
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+        }
+
+        function downloadJSON() {
+            const blob = new Blob([jsonResult], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'data.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        addField();
+    </script>
+</body>
+</html>
